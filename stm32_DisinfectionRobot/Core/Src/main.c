@@ -1,20 +1,20 @@
 /* USER CODE BEGIN Header */
 /**
-  ******************************************************************************
-  * @file           : main.c
-  * @brief          : Main program body
-  ******************************************************************************
-  * @attention
-  *
-  * Copyright (c) 2026 STMicroelectronics.
-  * All rights reserved.
-  *
-  * This software is licensed under terms that can be found in the LICENSE file
-  * in the root directory of this software component.
-  * If no LICENSE file comes with this software, it is provided AS-IS.
-  *
-  ******************************************************************************
-  */
+ ******************************************************************************
+ * @file           : main.c
+ * @brief          : Main program body
+ ******************************************************************************
+ * @attention
+ *
+ * Copyright (c) 2026 STMicroelectronics.
+ * All rights reserved.
+ *
+ * This software is licensed under terms that can be found in the LICENSE file
+ * in the root directory of this software component.
+ * If no LICENSE file comes with this software, it is provided AS-IS.
+ *
+ ******************************************************************************
+ */
 /* USER CODE END Header */
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
@@ -24,7 +24,9 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "lcd_init.h"
+#include "lcd.h"
+// #include "pic.h"  // 图片数据太大，暂时不使用
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -92,7 +94,9 @@ int main(void)
   MX_USART1_UART_Init();
   MX_USART3_UART_Init();
   /* USER CODE BEGIN 2 */
-
+   float t = 0;
+  LCD_Init(); // LCD初始化
+  LCD_Fill(0, 0, LCD_W, LCD_H, WHITE);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -102,6 +106,17 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
+    // 暂时注释掉LCD显示功能以减小程序大小
+    // LCD_ShowChinese(0, 0, (u8*)"中景园电子", RED, WHITE, 24, 0);
+    LCD_ShowString(0, 0, "Disinfection Robot", RED, WHITE, 16, 0);
+    LCD_ShowString(24, 30, "LCD_W:", RED, WHITE, 16, 0);
+    LCD_ShowIntNum(72, 30, LCD_W, 3, RED, WHITE, 16);
+    LCD_ShowString(24, 50, "LCD_H:", RED, WHITE, 16, 0);
+    LCD_ShowIntNum(72, 50, LCD_H, 3, RED, WHITE, 16);
+    LCD_ShowFloatNum1(20, 80, t, 4, RED, WHITE, 16);
+    t += 0.11;
+    // LCD_ShowPicture(80, 70, 40, 40, gImage_1);  // 图片数据太大，暂时注释
+    HAL_Delay(100);
   }
   /* USER CODE END 3 */
 }
