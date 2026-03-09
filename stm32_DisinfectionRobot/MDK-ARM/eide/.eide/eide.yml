@@ -81,6 +81,7 @@ targets:
         - .cmsis/include
         - ../RTE/_stm32_DisinfectionRobot
         - ../../Core/yyl/LCD
+        - ../../Core/yyl/dht11
       libList: []
     excludeList: []
     toolchain: AC5

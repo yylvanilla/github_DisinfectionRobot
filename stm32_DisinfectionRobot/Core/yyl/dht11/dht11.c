@@ -11,14 +11,37 @@
 
 // #define DT GPIO_Pin_11
 
+// 切换为输入 (上拉)
+void DHT11_IO_IN(void)
+{
+	GPIO_InitTypeDef GPIO_InitStruct = {0};
+	GPIO_InitStruct.Pin = GPIO_PIN_11;
+	GPIO_InitStruct.Mode = GPIO_MODE_INPUT; // 输入模式
+	GPIO_InitStruct.Pull = GPIO_PULLUP;		// DHT11需要上拉
+	HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+}
+
+// 切换为输出 (推挽)
+void DHT11_IO_OUT(void)
+{
+	GPIO_InitTypeDef GPIO_InitStruct = {0};
+	GPIO_InitStruct.Pin = GPIO_PIN_11;
+	GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP; // 推挽输出
+	GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
+	HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
+}
+
 // 复位DHT11
 void DHT11_Rst(void)
 {
-	DHT11_IO_OUT();	  // SET OUTPUT
-	DHT11_DQ_OUT = 0; // 拉低DQ
-	Delay_ms(20);	  // 拉低至少18ms
-	DHT11_DQ_OUT = 1; // DQ=1
-	Delay_us(30);	  // 主机拉高20~40us
+	DHT11_IO_OUT(); // SET OUTPUT
+	// DHT11_DQ_OUT = 0; 拉低DQ
+	HAL_GPIO_WritePin(GPIOA, GPIO_PIN_11, GPIO_PIN_RESET);
+	Delay_ms(20); // 拉低至少18ms
+	// DHT11_DQ_OUT = 1; // DQ=1
+	HAL_GPIO_WritePin(GPIOA, GPIO_PIN_11, GPIO_PIN_SET);
+
+	Delay_us(30); // 主机拉高20~40us
 }
 
 // 等待DHT11的回应
@@ -28,7 +51,7 @@ u8 DHT11_Check(void)
 {
 	u8 retry = 0;
 	DHT11_IO_IN();					   // SET INPUT
-	while (DHT11_DQ_IN && retry < 100) // DHT11会拉低40~80us
+	while (HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_11) && retry < 100) // DHT11会拉低40~80us
 	{
 		retry++;
 		Delay_us(1);
@@ -37,7 +60,7 @@ u8 DHT11_Check(void)
 		return 1;
 	else
 		retry = 0;
-	while (!DHT11_DQ_IN && retry < 100) // DHT11拉低后会再次拉高40~80us
+	while (!HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_11) && retry < 100) // DHT11拉低后会再次拉高40~80us
 	{
 		retry++;
 		Delay_us(1);
@@ -52,19 +75,19 @@ u8 DHT11_Check(void)
 u8 DHT11_Read_Bit(void)
 {
 	u8 retry = 0;
-	while (DHT11_DQ_IN && retry < 100) // 等待变为低电平
+	while (HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_11) && retry < 100) // 等待变为低电平
 	{
 		retry++;
 		Delay_us(1);
 	}
 	retry = 0;
-	while (!DHT11_DQ_IN && retry < 100) // 等待变高电平
+	while (!HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_11) && retry < 100) // 等待变高电平
 	{
 		retry++;
 		Delay_us(1);
 	}
 	Delay_us(40); // 等待40us
-	if (DHT11_DQ_IN)
+	if (HAL_GPIO_ReadPin(GPIOA, GPIO_PIN_11))
 		return 1;
 	else
 		return 0;
@@ -115,13 +138,13 @@ u8 DHT11_Read_Data(u8 *temp, u8 *humi)
 // 返回0:存在
 u8 DHT11_Init(void)
 {
-	GPIO_InitTypeDef GPIO_InitStructure;
-	RCC_APB2PeriphClockCmd(RCC_APB2Periph_GPIOA, ENABLE); // 使能PG端口时钟
-	GPIO_InitStructure.GPIO_Pin = DT;					  // PG11端口配置
-	GPIO_InitStructure.GPIO_Mode = GPIO_Mode_Out_PP;	  // 推挽输出
-	GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;
-	GPIO_Init(GPIOA, &GPIO_InitStructure); // 初始化IO口
-	GPIO_SetBits(GPIOA, DT);			   // PG11 输出高
+	// GPIO_InitTypeDef GPIO_InitStructure;
+	// RCC_APB2PeriphClockCmd(RCC_APB2Periph_GPIOA, ENABLE); // 使能PG端口时钟
+	// GPIO_InitStructure.GPIO_Pin = DT;					  // PG11端口配置
+	// GPIO_InitStructure.GPIO_Mode = GPIO_Mode_Out_PP;	  // 推挽输出
+	// GPIO_InitStructure.GPIO_Speed = GPIO_Speed_50MHz;
+	// GPIO_Init(GPIOA, &GPIO_InitStructure); // 初始化IO口
+	// GPIO_SetBits(GPIOA, DT);			   // PG11 输出高
 
 	DHT11_Rst();		  // 复位DHT11
 	return DHT11_Check(); // 等待DHT11的回应

@@ -1,6 +1,20 @@
+/*
+ * @Author       : yyl
+ * @Date         : 2026-03-09 10:29:40
+ * @LastEditors  : yyl
+ * @FilePath     : \eided:\desktop\DisinfectionRobot\stm32_DisinfectionRobot\Core\yyl\dht11\delay.h
+ * @LastEditTime : 2026-03-09 11:16:02
+ * @Descripttion :
+ * code bless us
+ */
 #ifndef __DELAY_H
 #define __DELAY_H
-#include "stm32f10x.h"
+
+#include "main.h"
+#define u8 uint8_t
+#define u16 uint16_t
+#define u32 uint32_t
+// #include "stm32f10x.h"
 //////////////////////////////////////////////////////////////////////////////////
 // 本程序只供学习使用，未经作者许可，不得用于其它任何用途
 // Mini STM32开发板

@@ -1,72 +1,78 @@
+/*
+ * @Author       : yyl
+ * @Date         : 2026-03-09 10:29:40
+ * @LastEditors  : yyl
+ * @FilePath     : \eided:\desktop\DisinfectionRobot\stm32_DisinfectionRobot\Core\yyl\dht11\delay.c
+ * @LastEditTime : 2026-03-09 11:17:29
+ * @Descripttion :
+ * code bless us
+ */
 /***************STM32F103C8T6**********************
- * ÎÄ¼şÃû  £ºdelay.c
- * ÃèÊö    £ºdelay¾«È·ÑÓÊ±
- * ±¸×¢    £º²ÉÓÃÏµÍ³¶¨Ê±Æ÷SysTick
+ * æ–‡ä»¶å  ï¼šdelay.c
+ * åŠŸèƒ½    ï¼šdelay ç²¾ç¡®å»¶æ—¶
+ * å¤‡æ³¨    ï¼šä½¿ç”¨ç³»ç»Ÿå®šæ—¶å™¨ SysTick
 
 ********************LIGEN*************************/
 
 #include "delay.h"
-#include "misc.h"
+
 //////////////////////////////////////////////////////////////////////////////////
-// ±¾³ÌĞòÖ»¹©Ñ§Ï°Ê¹ÓÃ£¬Î´¾­×÷ÕßĞí¿É£¬²»µÃÓÃÓÚÆäËüÈÎºÎÓÃÍ¾
-// Mini STM32¿ª·¢°å
-// Ê¹ÓÃSysTickµÄÆÕÍ¨¼ÆÊıÄ£Ê½¶ÔÑÓ³Ù½øĞĞ¹ÜÀí
-// °üÀ¨delay_us,delay_ms
-// ÕıµãÔ­×Ó@ALIENTEK
-// ¼¼ÊõÂÛÌ³:www.openedv.com
-// ĞŞ¸ÄÈÕÆÚ:2010/5/27
-// °æ±¾£ºV1.2
-// °æÈ¨ËùÓĞ£¬µÁ°æ±Ø¾¿¡£
-// Copyright(C) ÕıµãÔ­×Ó 2009-2019
+// æœ¬ç¨‹åºåªä¾›å­¦ä¹ ä½¿ç”¨ï¼Œæœªç»ä½œè€…è®¸å¯ï¼Œä¸å¾—ç”¨äºä»»ä½•å•†ä¸šç”¨é€”
+// Mini STM32 å¼€å‘æ¿
+// ä½¿ç”¨ SysTick æ™®é€šè®¡æ•°å™¨æ¨¡å¼è¿›è¡Œå»¶æ—¶ç¼–ç¨‹
+// æä¾› delay_us,delay_ms
+// åŸå­åŸç†@ALIENTEK
+// æŠ€æœ¯è®ºå›:www.openedv.com
+// ä¿®æ”¹æ—¥æœŸ:2010/5/27
+// ç‰ˆæœ¬ï¼šV1.2
+// ç‰ˆæƒæ‰€æœ‰ï¼Œç›—ç‰ˆå¿…ç©¶
+// Copyright(C) åŸå­åŸç† 2009-2019
 // All rights reserved
 //********************************************************************************
-// V1.2ĞŞ¸ÄËµÃ÷
-// ĞŞÕıÁËÖĞ¶ÏÖĞµ÷ÓÃ³öÏÖËÀÑ­»·µÄ´íÎó
-// ·ÀÖ¹ÑÓÊ±²»×¼È·,²ÉÓÃdo while½á¹¹!
+// V1.2 ä¿®æ”¹è¯´æ˜
+// ä¿®æ­£ä¸­æ–­ä¸­è°ƒç”¨å‡½æ•°æ­»å¾ªç¯é—®é¢˜
+// é˜²æ­¢è®¡æ—¶ä¸å‡†ç¡®ï¼Œä½¿ç”¨ do while ç»“æ„!
 //////////////////////////////////////////////////////////////////////////////////
-static u8 fac_us = 0;  // usÑÓÊ±±¶³ËÊı
-static u16 fac_ms = 0; // msÑÓÊ±±¶³ËÊı
-// ³õÊ¼»¯ÑÓ³Ùº¯Êı
-// SYSTICKµÄÊ±ÖÓ¹Ì¶¨ÎªHCLKÊ±ÖÓµÄ1/8
-// SYSCLK:ÏµÍ³Ê±ÖÓ
+static u8 fac_us = 0;  // us å»¶æ—¶å€ä¹˜æ•°
+static u16 fac_ms = 0; // ms å»¶æ—¶å€ä¹˜æ•°
+// åˆå§‹åŒ–å»¶æ—¶å‡½æ•°
+// æ³¨æ„ï¼šHALåº“å·²ç»åˆå§‹åŒ–SysTickï¼Œè¿™é‡Œåªè®°å½•ç³»ç»Ÿæ—¶é’Ÿç”¨äºè®¡ç®—
+// SYSCLK:ç³»ç»Ÿæ—¶é’Ÿï¼ˆMHzï¼‰
 void Delay_init(u8 SYSCLK)
 {
-	//	SysTick->CTRL&=0xfffffffb;//bit2Çå¿Õ,Ñ¡ÔñÍâ²¿Ê±ÖÓ  HCLK/8
-	SysTick_CLKSourceConfig(SysTick_CLKSource_HCLK_Div8); // Ñ¡ÔñÍâ²¿Ê±ÖÓ  HCLK/8
-	fac_us = SYSCLK / 8;
+	// HALåº“ä½¿ç”¨SysTickä½œä¸ºæ—¶åŸºï¼Œä¸è¦ä¿®æ”¹å…¶é…ç½®
+	// å‡è®¾SysTickä½¿ç”¨HCLKæ—¶é’Ÿæºï¼ˆHALåº“é»˜è®¤é…ç½®ï¼‰
+	fac_us = SYSCLK; // ä½¿ç”¨HCLKæ—¶é’Ÿæº
 	fac_ms = (u16)fac_us * 1000;
 }
-// ÑÓÊ±nms
-// ×¢ÒânmsµÄ·¶Î§
-// SysTick->LOADÎª24Î»¼Ä´æÆ÷,ËùÒÔ,×î´óÑÓÊ±Îª:
-// nms<=0xffffff*8*1000/SYSCLK
-// SYSCLKµ¥Î»ÎªHz,nmsµ¥Î»Îªms
-// ¶Ô72MÌõ¼şÏÂ,nms<=1864
+// å»¶æ—¶nms
+// ä½¿ç”¨HALåº“çš„å»¶æ—¶å‡½æ•°ï¼Œé¿å…ä¸SysTickå†²çª
 void Delay_ms(u16 nms)
 {
-	u32 temp;
-	SysTick->LOAD = (u32)nms * fac_ms; // Ê±¼ä¼ÓÔØ(SysTick->LOADÎª24bit)
-	SysTick->VAL = 0x00;			   // Çå¿Õ¼ÆÊıÆ÷
-	SysTick->CTRL = 0x01;			   // ¿ªÊ¼µ¹Êı
-	do
-	{
-		temp = SysTick->CTRL;
-	} while (temp & 0x01 && !(temp & (1 << 16))); // µÈ´ıÊ±¼äµ½´ï
-	SysTick->CTRL = 0x00; // ¹Ø±Õ¼ÆÊıÆ÷
-	SysTick->VAL = 0X00;  // Çå¿Õ¼ÆÊıÆ÷
+	HAL_Delay(nms);
 }
-// ÑÓÊ±nus
-// nusÎªÒªÑÓÊ±µÄusÊı.
+// å»¶æ—¶nus
+// nusä¸ºè¦å»¶æ—¶çš„usæ•°.
+// ä½¿ç”¨å¿™ç­‰å¾…å®ç°å¾®ç§’çº§å»¶æ—¶ï¼Œé¿å…ä¸HALåº“çš„SysTickå†²çª
 void Delay_us(u32 nus)
 {
-	u32 temp;
-	SysTick->LOAD = nus * fac_us; // Ê±¼ä¼ÓÔØ
-	SysTick->VAL = 0x00;		  // Çå¿Õ¼ÆÊıÆ÷
-	SysTick->CTRL = 0x01;		  // ¿ªÊ¼µ¹Êı
-	do
+	u32 ticks;
+	u32 told, tnow, tcnt = 0;
+	u32 reload = SysTick->LOAD; // è·å–é‡è£…è½½å€¼
+	ticks = nus * fac_us;		// éœ€è¦çš„èŠ‚æ‹æ•°
+	told = SysTick->VAL;		// åˆšè¿›å…¥æ—¶çš„è®¡æ•°å™¨å€¼
+	while (1)
 	{
-		temp = SysTick->CTRL;
-	} while (temp & 0x01 && !(temp & (1 << 16))); // µÈ´ıÊ±¼äµ½´ï
-	SysTick->CTRL = 0x00; // ¹Ø±Õ¼ÆÊıÆ÷
-	SysTick->VAL = 0X00;  // Çå¿Õ¼ÆÊıÆ÷
+		tnow = SysTick->VAL;
+		if (tnow != told)
+		{
+			if (tnow < told)
+				tcnt += told - tnow; // è¿™é‡Œæ³¨æ„SysTickæ˜¯é€’å‡è®¡æ•°å™¨
+			else
+				tcnt += reload - tnow + told;
+			told = tnow;
+			if (tcnt >= ticks)
+				break; // æ—¶é—´è¶…è¿‡/ç­‰äºè¦å»¶æ—¶çš„æ—¶é—´,åˆ™é€€å‡º.
+		}
+	}
 }
