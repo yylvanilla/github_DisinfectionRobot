@@ -37,6 +37,10 @@ virtualFolder:
                     - path: ../../Core/yyl/dht11/delay.c
                     - path: ../../Core/yyl/dht11/dht11.c
                   folders: []
+                - name: dc01
+                  files:
+                    - path: ../../Core/yyl/dc01/dc01.c
+                  folders: []
     - name: Drivers
       files: []
       folders:
