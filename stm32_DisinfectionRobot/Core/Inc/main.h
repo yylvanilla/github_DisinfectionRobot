@@ -67,6 +67,8 @@ void Error_Handler(void);
 #define TFT_DC_GPIO_Port GPIOA
 #define TFT_CS_Pin GPIO_PIN_4
 #define TFT_CS_GPIO_Port GPIOA
+#define DT_Pin GPIO_PIN_11
+#define DT_GPIO_Port GPIOA
 
 /* USER CODE BEGIN Private defines */
 

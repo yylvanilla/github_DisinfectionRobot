@@ -32,6 +32,11 @@ virtualFolder:
                     - path: ../../Core/yyl/LCD/lcd.c
                     - path: ../../Core/yyl/LCD/lcd_init.c
                   folders: []
+                - name: dht11
+                  files:
+                    - path: ../../Core/yyl/dht11/delay.c
+                    - path: ../../Core/yyl/dht11/dht11.c
+                  folders: []
     - name: Drivers
       files: []
       folders:
