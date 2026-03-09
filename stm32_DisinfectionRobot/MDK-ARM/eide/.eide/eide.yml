@@ -86,6 +86,7 @@ targets:
         - ../RTE/_stm32_DisinfectionRobot
         - ../../Core/yyl/LCD
         - ../../Core/yyl/dht11
+        - ../../Core/yyl/dc01
       libList: []
     excludeList: []
     toolchain: AC5

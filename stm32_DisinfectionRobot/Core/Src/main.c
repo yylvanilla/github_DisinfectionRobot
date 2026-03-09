@@ -28,6 +28,7 @@
 #include "lcd.h"
 #include "dht11.h"
 #include "delay.h"
+#include "dc01.h"
 // #include "pic.h"  // 图片数据太大，暂时不使用
 /* USER CODE END Includes */
 
@@ -64,9 +65,9 @@ void SystemClock_Config(void);
 /* USER CODE END 0 */
 
 /**
-  * @brief  The application entry point.
-  * @retval int
-  */
+ * @brief  The application entry point.
+ * @retval int
+ */
 int main(void)
 {
 
@@ -96,15 +97,15 @@ int main(void)
   MX_USART1_UART_Init();
   MX_USART3_UART_Init();
   /* USER CODE BEGIN 2 */
-  float t = 0;
   LCD_Init(); // LCD初始化
   LCD_Fill(0, 0, LCD_W, LCD_H, WHITE);
-
+  DC01_Init();
   Delay_init(72);
 
   u8 temp;
   u8 humi;
   u8 fb_dht11;
+  float t = 0;
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -114,18 +115,19 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    // 暂时注释掉LCD显示功能以减小程序大小
-    // LCD_ShowChinese(0, 0, (u8*)"中景园电子", RED, WHITE, 24, 0);
-
-    fb_dht11 = DHT11_Read_Data(&temp, &humi); //
-    LCD_ShowString(0, 0, "Disinfection Robot", RED, WHITE, 16, 0);
-    LCD_ShowString(24, 30, "LCD_W:", RED, WHITE, 16, 0);
-    LCD_ShowIntNum(72, 30, LCD_W, 3, RED, WHITE, 16);
-    LCD_ShowString(24, 50, "LCD_H:", RED, WHITE, 16, 0);
-    LCD_ShowIntNum(72, 50, LCD_H, 3, RED, WHITE, 16);
-    LCD_ShowFloatNum1(20, 80, t, 4, RED, WHITE, 16);
-    LCD_ShowIntNum(20, 100, temp, 4, RED, WHITE, 16);
-    LCD_ShowIntNum(20, 120, humi, 4, RED, WHITE, 16);
+    Get_PM2_5();
+    fb_dht11 = DHT11_Read_Data(&temp, &humi);
+    LCD_ShowString(0, 0, "Disinfection", RED, WHITE, 16, 0);
+    LCD_ShowString(0, 20, "Robot", RED, WHITE, 16, 0);
+    LCD_ShowString(0, 40, "Temp:", RED, WHITE, 16, 0);
+    LCD_ShowIntNum(40, 40, temp, 3, RED, WHITE, 16);
+    LCD_ShowString(70, 40, "C", RED, WHITE, 16, 0);
+    LCD_ShowString(0, 60, "Humi:", RED, WHITE, 16, 0);
+    LCD_ShowIntNum(40, 60, humi, 3, RED, WHITE, 16);
+    LCD_ShowString(70, 60, "%", RED, WHITE, 16, 0);
+    LCD_ShowString(0, 80, "PM2.5:", RED, WHITE, 16, 0);
+    LCD_ShowIntNum(50, 80, PM25_Value, 4, RED, WHITE, 16);
+    LCD_ShowString(85, 80, "ug/m3", RED, WHITE, 16, 0);
     t += 0.11;
     // LCD_ShowPicture(80, 70, 40, 40, gImage_1);  // 图片数据太大，暂时注释
     HAL_Delay(100);
@@ -134,17 +136,17 @@ int main(void)
 }
 
 /**
-  * @brief System Clock Configuration
-  * @retval None
-  */
+ * @brief System Clock Configuration
+ * @retval None
+ */
 void SystemClock_Config(void)
 {
   RCC_OscInitTypeDef RCC_OscInitStruct = {0};
   RCC_ClkInitTypeDef RCC_ClkInitStruct = {0};
 
   /** Initializes the RCC Oscillators according to the specified parameters
-  * in the RCC_OscInitTypeDef structure.
-  */
+   * in the RCC_OscInitTypeDef structure.
+   */
   RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSE;
   RCC_OscInitStruct.HSEState = RCC_HSE_ON;
   RCC_OscInitStruct.HSEPredivValue = RCC_HSE_PREDIV_DIV1;
@@ -158,9 +160,8 @@ void SystemClock_Config(void)
   }
 
   /** Initializes the CPU, AHB and APB buses clocks
-  */
-  RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK|RCC_CLOCKTYPE_SYSCLK
-                              |RCC_CLOCKTYPE_PCLK1|RCC_CLOCKTYPE_PCLK2;
+   */
+  RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK | RCC_CLOCKTYPE_SYSCLK | RCC_CLOCKTYPE_PCLK1 | RCC_CLOCKTYPE_PCLK2;
   RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
   RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV1;
   RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV2;
@@ -177,9 +178,9 @@ void SystemClock_Config(void)
 /* USER CODE END 4 */
 
 /**
-  * @brief  This function is executed in case of error occurrence.
-  * @retval None
-  */
+ * @brief  This function is executed in case of error occurrence.
+ * @retval None
+ */
 void Error_Handler(void)
 {
   /* USER CODE BEGIN Error_Handler_Debug */
@@ -192,12 +193,12 @@ void Error_Handler(void)
 }
 #ifdef USE_FULL_ASSERT
 /**
-  * @brief  Reports the name of the source file and the source line number
-  *         where the assert_param error has occurred.
-  * @param  file: pointer to the source file name
-  * @param  line: assert_param error line source number
-  * @retval None
-  */
+ * @brief  Reports the name of the source file and the source line number
+ *         where the assert_param error has occurred.
+ * @param  file: pointer to the source file name
+ * @param  line: assert_param error line source number
+ * @retval None
+ */
 void assert_failed(uint8_t *file, uint32_t line)
 {
   /* USER CODE BEGIN 6 */
