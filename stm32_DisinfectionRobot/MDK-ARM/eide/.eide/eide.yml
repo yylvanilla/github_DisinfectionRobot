@@ -20,27 +20,26 @@ virtualFolder:
           folders:
             - name: Core
               files:
+                - path: ../../core/yyl/LCD/lcd.c
+                - path: ../../core/yyl/LCD/lcd.h
+                - path: ../../core/yyl/LCD/lcd_init.c
+                - path: ../../core/yyl/LCD/lcd_init.h
+                - path: ../../core/yyl/LCD/lcdfont.h
+                - path: ../../core/yyl/LCD/pic.h
+                - path: ../../core/yyl/dht11/delay.c
+                - path: ../../core/yyl/dht11/delay.h
+                - path: ../../core/yyl/dht11/dht11.c
+                - path: ../../core/yyl/dht11/dht11.h
+                - path: ../../core/yyl/dc01/dc01.c
+                - path: ../../core/yyl/dc01/dc01.h
                 - path: ../../Core/Src/main.c
                 - path: ../../Core/Src/gpio.c
                 - path: ../../Core/Src/spi.c
+                - path: ../../Core/Src/tim.c
                 - path: ../../Core/Src/usart.c
                 - path: ../../Core/Src/stm32f1xx_it.c
                 - path: ../../Core/Src/stm32f1xx_hal_msp.c
-              folders:
-                - name: lcd
-                  files:
-                    - path: ../../Core/yyl/LCD/lcd.c
-                    - path: ../../Core/yyl/LCD/lcd_init.c
-                  folders: []
-                - name: dht11
-                  files:
-                    - path: ../../Core/yyl/dht11/delay.c
-                    - path: ../../Core/yyl/dht11/dht11.c
-                  folders: []
-                - name: dc01
-                  files:
-                    - path: ../../Core/yyl/dc01/dc01.c
-                  folders: []
+              folders: []
     - name: Drivers
       files: []
       folders:
@@ -58,12 +57,17 @@ virtualFolder:
             - path: ../../Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_flash.c
             - path: ../../Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_flash_ex.c
             - path: ../../Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_exti.c
+            - path: ../../Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_tim.c
+            - path: ../../Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_tim_ex.c
             - path: ../../Drivers/STM32F1xx_HAL_Driver/Src/stm32f1xx_hal_uart.c
           folders: []
         - name: CMSIS
           files:
             - path: ../../Core/Src/system_stm32f1xx.c
           folders: []
+    - name: ::CMSIS
+      files: []
+      folders: []
 dependenceList: []
 outDir: build
 miscInfo:
@@ -74,7 +78,6 @@ targets:
       defineList:
         - USE_HAL_DRIVER
         - STM32F103xB
-        - STM32F10X_MD
       incList:
         - .
         - ../../Core/Inc
@@ -82,11 +85,12 @@ targets:
         - ../../Drivers/STM32F1xx_HAL_Driver/Inc/Legacy
         - ../../Drivers/CMSIS/Device/ST/STM32F1xx/Include
         - ../../Drivers/CMSIS/Include
-        - .cmsis/include
-        - ../RTE/_stm32_DisinfectionRobot
+        - ../../Core/yyl
         - ../../Core/yyl/LCD
         - ../../Core/yyl/dht11
         - ../../Core/yyl/dc01
+        - .cmsis/include
+        - ../RTE/_stm32_DisinfectionRobot
       libList: []
     excludeList: []
     toolchain: AC5
@@ -122,19 +126,75 @@ targets:
         storageLayout:
           RAM:
             - id: 1
+              isChecked: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
+              noInit: false
+              tag: RAM
+            - id: 2
+              isChecked: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
+              noInit: false
+              tag: RAM
+            - id: 3
+              isChecked: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
+              noInit: false
+              tag: RAM
+            - id: 1
               isChecked: true
               mem:
-                size: "0x00005000"
+                size: "0x5000"
                 startAddr: "0x20000000"
+              noInit: false
+              tag: IRAM
+            - id: 2
+              isChecked: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
               noInit: false
               tag: IRAM
           ROM:
             - id: 1
+              isChecked: false
+              isStartup: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
+              tag: ROM
+            - id: 2
+              isChecked: false
+              isStartup: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
+              tag: ROM
+            - id: 3
+              isChecked: false
+              isStartup: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
+              tag: ROM
+            - id: 1
               isChecked: true
               isStartup: true
               mem:
-                size: "0x00010000"
-                startAddr: "0x08000000"
+                size: "0x10000"
+                startAddr: "0x8000000"
+              tag: IROM
+            - id: 2
+              isChecked: false
+              isStartup: false
+              mem:
+                size: "0x0"
+                startAddr: "0x0"
               tag: IROM
         useCustomScatterFile: false
     uploadConfigMap:

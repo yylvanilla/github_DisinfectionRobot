@@ -1105,3 +1105,5 @@
 56602	56764	7944196960045701	esp-idf/modules/libmodules.a	4ec2b5bb61649429
 56861	63757	7944197029777347	esp-idf/esp_system/ld/sections.ld	478a79c89a7d393b
 70448	70688	7944197099333682	.bin_timestamp	3badd449562978b4
+49	7779251	0	CMakeFiles/confserver	9473afd8c55acb4b
+49	7779251	0	D:/desktop/DisinfectionRobot/AI_Color_Detection/AI_Color_Detection/esp32Board_wifi/build/CMakeFiles/confserver	9473afd8c55acb4b
