@@ -4,7 +4,8 @@ set(src_dirs
         timer
         myuart
         camera
-        wifista)
+        wifista
+        wifiap)
 
 set(include_dirs
         led
@@ -12,7 +13,8 @@ set(include_dirs
         timer
         myuart
         camera
-        wifista)
+        wifista
+        wifiap)
 
 set(requires
         esp_timer 
