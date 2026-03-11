@@ -3,7 +3,7 @@
  * @Date         : 2026-02-27 13:23:25
  * @LastEditors  : yyl
  * @FilePath     : \test1\main\main.c
- * @LastEditTime : 2026-03-11 17:16:35
+ * @LastEditTime : 2026-03-11 20:45:54
  * @Descripttion :
  * code bless us
  */
@@ -129,6 +129,52 @@ static esp_err_t data_handler(httpd_req_t *req)
     httpd_resp_set_type(req, "text/plain; charset=utf-8");
     return httpd_resp_send(req, global_sensor_data, strlen(global_sensor_data));
 }
+// ================= 新增：单次拍照接口 (专供微信小程序) =================
+static esp_err_t capture_handler(httpd_req_t *req)
+{
+    camera_fb_t *fb = esp_camera_fb_get();
+    if (!fb)
+    {
+        httpd_resp_send_500(req);
+        return ESP_FAIL;
+    }
+
+    uint8_t *jpg_buf = NULL;
+    size_t jpg_len = 0;
+
+    // 软压缩逻辑 (与视频流一样)
+    if (fb->format == PIXFORMAT_JPEG)
+    {
+        jpg_buf = fb->buf;
+        jpg_len = fb->len;
+    }
+    else
+    {
+        bool converted = frame2jpg(fb, 80, &jpg_buf, &jpg_len);
+        if (!converted)
+        {
+            esp_camera_fb_return(fb);
+            httpd_resp_send_500(req);
+            return ESP_FAIL;
+        }
+    }
+
+    // 设置响应头，防止浏览器和小程序缓存旧图片
+    httpd_resp_set_type(req, "image/jpeg");
+    httpd_resp_set_hdr(req, "Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+    httpd_resp_set_hdr(req, "Pragma", "no-cache");
+
+    // 发送这张照片
+    esp_err_t res = httpd_resp_send(req, (const char *)jpg_buf, jpg_len);
+
+    if (fb->format != PIXFORMAT_JPEG && jpg_buf != NULL)
+    {
+        free(jpg_buf);
+    }
+    esp_camera_fb_return(fb);
+    return res;
+}
+// ==========================================================
 
 // 网页主界面接口 (加入手机适配与美化)
 // 网页主界面接口 (分离 81 端口)
@@ -230,6 +276,9 @@ void start_camera_webserver(void)
         // 挂载控制接口
         httpd_uri_t uri_action = {.uri = "/action", .method = HTTP_GET, .handler = action_handler, .user_ctx = NULL};
         httpd_register_uri_handler(server, &uri_action);
+        // 在主服务器 (端口 80) 的 if (httpd_start(&server, &config) == ESP_OK) 里面添加：
+        httpd_uri_t uri_capture = {.uri = "/capture", .method = HTTP_GET, .handler = capture_handler, .user_ctx = NULL};
+        httpd_register_uri_handler(server, &uri_capture);
     }
 
     // 2. 启动独立的流媒体服务器 (将端口改为 81)

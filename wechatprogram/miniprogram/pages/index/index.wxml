@@ -1,0 +1,23 @@
+<view class="container">
+  <view class="title">智能消毒小车监控中心</view>
+
+  <view class="video-box">
+    <image class="stream-img" src="{{videoSrc}}" mode="aspectFit"></image>
+  </view>
+
+  <view class="data-box">
+    <text class="data-title">STM32 实时数据：</text>
+    <text class="data-text">{{sensorData}}</text>
+  </view>
+
+  <view class="control-box">
+    <view class="btn-row">
+      <button class="btn" bindtouchstart="cmdForward" bindtouchend="cmdStop">前进</button>
+    </view>
+    <view class="btn-row">
+      <button class="btn" bindtouchstart="cmdLeft" bindtouchend="cmdStop">左转</button>
+      <button class="btn" bindtouchstart="cmdBackward" bindtouchend="cmdStop">后退</button>
+      <button class="btn" bindtouchstart="cmdRight" bindtouchend="cmdStop">右转</button>
+    </view>
+  </view>
+</view>
