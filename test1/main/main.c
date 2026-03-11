@@ -3,7 +3,7 @@
  * @Date         : 2026-02-27 13:23:25
  * @LastEditors  : yyl
  * @FilePath     : \test1\main\main.c
- * @LastEditTime : 2026-03-11 15:57:58
+ * @LastEditTime : 2026-03-11 17:16:35
  * @Descripttion :
  * code bless us
  */
@@ -132,32 +132,73 @@ static esp_err_t data_handler(httpd_req_t *req)
 
 // 网页主界面接口 (加入手机适配与美化)
 // 网页主界面接口 (分离 81 端口)
+
+// ================= 新增：网页控制指令接收接口 =================
+static esp_err_t action_handler(httpd_req_t *req)
+{
+    char buf[100];
+    char cmd[16] = {0};
+
+    // 获取 URL 中的参数 (例如 /action?cmd=F)
+    if (httpd_req_get_url_query_len(req) > 0)
+    {
+        if (httpd_req_get_url_query_str(req, buf, sizeof(buf)) == ESP_OK)
+        {
+            if (httpd_query_key_value(buf, "cmd", cmd, sizeof(cmd)) == ESP_OK)
+            {
+
+                // 拼接你要发给 STM32 的指令。为了 STM32 好解析，建议加上包头$和包尾#
+                char uart_cmd[32];
+                snprintf(uart_cmd, sizeof(uart_cmd), "$%s#", cmd);
+
+                // 通过 UART1 发送给 STM32
+                uart_write_bytes(UART_NUM_1, uart_cmd, strlen(uart_cmd));
+                printf("已发送控制指令给 STM32: %s\n", uart_cmd);
+            }
+        }
+    }
+
+    // 返回成功状态给浏览器，让它知道发成功了
+    httpd_resp_set_hdr(req, "Access-Control-Allow-Origin", "*");
+    return httpd_resp_send(req, "OK", 2);
+}
+// ==========================================================
+// 网页主界面接口 (加入方向控制面板)
 static esp_err_t index_handler(httpd_req_t *req)
 {
     const char *html_page =
         "<!DOCTYPE html>"
         "<html><head><meta charset=\"utf-8\">"
-        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">"
-        "<title>ESP32 小车监控</title></head><body style=\"background-color:#f4f4f4; font-family: Arial, sans-serif;\">"
-        "<h2 style=\"text-align:center; color:#333;\">畜禽舍监控中心</h2>"
-
-        // --- 传感器数据显示区域 ---
-        "<div style=\"text-align:center; font-size: 18px; margin-bottom: 15px; background:#fff; padding:15px; border-radius:8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); width: 85%; margin: 10px auto;\">"
-        "<span style=\"color:#888; font-size: 14px;\"> 实时数据：</span><br/>"
-        "<span id=\"sensor_text\" style=\"color:#e74c3c; font-weight:bold; display:block; margin-top:10px;\">加载中...</span>"
-        "</div>"
+        "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no\">"
+        "<title>ESP32 小车监控</title></head><body style=\"background-color:#f4f4f4; font-family: Arial, sans-serif; margin:0; padding:10px;\">"
+        "<h3 style=\"text-align:center; color:#333; margin-top:5px;\">智能消毒小车监控中心</h3>"
 
         // --- 视频流显示区域 ---
         "<div style=\"text-align:center;\">"
-        // 注意：这里去掉了 src，改为下面用 JS 动态指向 81 端口
-        "<img id=\"stream_img\" style=\"border:2px solid #ccc; border-radius:8px; max-width: 95%; box-shadow: 0 4px 8px rgba(0,0,0,0.2);\">"
+        "<img id=\"stream_img\" style=\"border:2px solid #ccc; border-radius:8px; width: 100%; max-width: 400px; box-shadow: 0 4px 8px rgba(0,0,0,0.2);\">"
+        "</div>"
+
+        // --- 传感器数据显示区域 ---
+        "<div style=\"text-align:center; font-size: 16px; background:#fff; padding:10px; border-radius:8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); max-width: 380px; margin: 10px auto;\">"
+        "<span style=\"color:#888; font-size: 12px;\">STM32 实时数据：</span><br/>"
+        "<span id=\"sensor_text\" style=\"color:#e74c3c; font-weight:bold; display:block; margin-top:5px;\">加载中...</span>"
+        "</div>"
+
+        // --- 遥控器按键区域 ---
+        "<div style=\"text-align:center; margin-top:15px; user-select:none;\">"
+        "  <button onmousedown=\"sendCmd('F')\" onmouseup=\"sendCmd('S')\" ontouchstart=\"sendCmd('F')\" ontouchend=\"sendCmd('S')\" style=\"width:80px; height:50px; font-size:16px; font-weight:bold; margin:5px; border-radius:8px; background:#3498db; color:#fff; border:none;\">前进</button><br>"
+        "  <button onmousedown=\"sendCmd('L')\" onmouseup=\"sendCmd('S')\" ontouchstart=\"sendCmd('L')\" ontouchend=\"sendCmd('S')\" style=\"width:80px; height:50px; font-size:16px; font-weight:bold; margin:5px; border-radius:8px; background:#3498db; color:#fff; border:none;\">左转</button>"
+        "  <button onmousedown=\"sendCmd('B')\" onmouseup=\"sendCmd('S')\" ontouchstart=\"sendCmd('B')\" ontouchend=\"sendCmd('S')\" style=\"width:80px; height:50px; font-size:16px; font-weight:bold; margin:5px; border-radius:8px; background:#3498db; color:#fff; border:none;\">后退</button>"
+        "  <button onmousedown=\"sendCmd('R')\" onmouseup=\"sendCmd('S')\" ontouchstart=\"sendCmd('R')\" ontouchend=\"sendCmd('S')\" style=\"width:80px; height:50px; font-size:16px; font-weight:bold; margin:5px; border-radius:8px; background:#3498db; color:#fff; border:none;\">右转</button>"
         "</div>"
 
         // --- JavaScript 逻辑 ---
         "<script>"
-        // 1. 动态设置视频流地址为 81 端口
+        // 指令发送函数
+        "function sendCmd(cmd) { fetch('/action?cmd=' + cmd); }"
+        // 视频流绑定
         "document.getElementById('stream_img').src = 'http://' + window.location.hostname + ':81/stream';"
-        // 2. 每秒获取一次数据
+        // 数据刷新
         "setInterval(function() {"
         "  fetch('/data').then(res => res.text()).then(text => {"
         "    document.getElementById('sensor_text').innerText = text;"
@@ -170,7 +211,6 @@ static esp_err_t index_handler(httpd_req_t *req)
     httpd_resp_set_type(req, "text/html; charset=utf-8");
     return httpd_resp_send(req, html_page, strlen(html_page));
 }
-
 // 启动服务器注册接口
 // 启动双服务器注册接口
 void start_camera_webserver(void)
@@ -187,6 +227,9 @@ void start_camera_webserver(void)
 
         httpd_uri_t uri_data = {.uri = "/data", .method = HTTP_GET, .handler = data_handler, .user_ctx = NULL};
         httpd_register_uri_handler(server, &uri_data);
+        // 挂载控制接口
+        httpd_uri_t uri_action = {.uri = "/action", .method = HTTP_GET, .handler = action_handler, .user_ctx = NULL};
+        httpd_register_uri_handler(server, &uri_action);
     }
 
     // 2. 启动独立的流媒体服务器 (将端口改为 81)

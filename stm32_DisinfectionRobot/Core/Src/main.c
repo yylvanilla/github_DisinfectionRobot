@@ -53,7 +53,17 @@
 /* Private variables ---------------------------------------------------------*/
 
 /* USER CODE BEGIN PV */
-
+u8 temp;
+u8 humi;
+u8 fb_dht11;
+// ============ 新增变量 ============
+char tx_buffer[128];           // 用于存放要发送给 ESP32 的字符串
+uint8_t dht11_cnt = 0;         // 用于给 DHT11 读取降频的计数器
+uint8_t rx1_temp;              // USART1 接收单字节缓存
+uint8_t rx1_buf[16];           // 接收指令字符串缓存
+uint8_t rx1_cnt = 0;           // 接收计数器
+uint8_t cmd_ready = 0;         // 指令接收完成标志
+char cmd_str[16] = "Stop    "; // 屏幕上显示的当前指令状态
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -68,9 +78,9 @@ void SystemClock_Config(void);
 /* USER CODE END 0 */
 
 /**
-  * @brief  The application entry point.
-  * @retval int
-  */
+ * @brief  The application entry point.
+ * @retval int
+ */
 int main(void)
 {
 
@@ -105,14 +115,8 @@ int main(void)
   LCD_Fill(0, 0, LCD_W, LCD_H, WHITE);
   DC01_Init();
   Delay_init(72);
-
-  u8 temp;
-  u8 humi;
-  u8 fb_dht11;
-  float t = 0;
-  // ============ 新增变量 ============
-  char tx_buffer[128];   // 用于存放要发送给 ESP32 的字符串
-  uint8_t dht11_cnt = 0; // 用于给 DHT11 读取降频的计数器
+  // 【新增】开启 USART1 接收中断 (用于接收ESP32发来的指令)
+  HAL_UART_Receive_IT(&huart1, &rx1_temp, 1);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -122,8 +126,6 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    // 【优化】每循环 10 次（即 10*100ms = 1秒）才读取一次 DHT11
-   
     dht11_cnt++;
     if (dht11_cnt >= 10)
     {
@@ -132,6 +134,25 @@ int main(void)
       Get_PM2_5();
     }
 
+    // ============ 新增：解析控制指令 ============
+    if (cmd_ready == 1)
+    {
+      cmd_ready = 0; // 清除标志位
+
+      // 判断接收到的指令内容，并修改要在屏幕上显示的字符串
+      if (strcmp((char *)rx1_buf, "F") == 0)
+        sprintf(cmd_str, "Forward ");
+      else if (strcmp((char *)rx1_buf, "B") == 0)
+        sprintf(cmd_str, "Backward");
+      else if (strcmp((char *)rx1_buf, "L") == 0)
+        sprintf(cmd_str, "Left    ");
+      else if (strcmp((char *)rx1_buf, "R") == 0)
+        sprintf(cmd_str, "Right   ");
+      else if (strcmp((char *)rx1_buf, "S") == 0)
+        sprintf(cmd_str, "Stop    ");
+    }
+
+    // ============ LCD 屏幕显示 ============
     LCD_ShowString(0, 0, "Disinfection", RED, WHITE, 16, 0);
     LCD_ShowString(0, 20, "Robot", RED, WHITE, 16, 0);
     LCD_ShowString(0, 40, "Temp:", RED, WHITE, 16, 0);
@@ -143,16 +164,14 @@ int main(void)
     LCD_ShowString(0, 80, "PM2.5:", RED, WHITE, 16, 0);
     LCD_ShowIntNum(50, 80, PM25_Value, 4, RED, WHITE, 16);
     LCD_ShowString(85, 80, "ug/m3", RED, WHITE, 16, 0);
-    t += 0.11;
-    // LCD_ShowPicture(80, 70, 40, 40, gImage_1);
 
-    // ============ 新增：通过串口1将数据发送给 ESP32 ============
-    // 拼接成带中文的字符串，末尾必须加 \r\n，方便 ESP32 接收或者换行
+    // 【新增】在 y=100 的位置显示目前的遥控状态
+    LCD_ShowString(0, 100, "CMD:", RED, WHITE, 16, 0);
+    LCD_ShowString(40, 100, (u8 *)cmd_str, BLUE, WHITE, 16, 0);
+
+    // ============ 发送数据给 ESP32 ============
     sprintf(tx_buffer, "温度: %d ℃, 湿度: %d %%, 灰尘: %d ug/m3\r\n", temp, humi, PM25_Value);
-
-    // 调用 HAL 库串口发送函数，超时时间设为 100ms
     HAL_UART_Transmit(&huart1, (uint8_t *)tx_buffer, strlen(tx_buffer), 100);
-    // ==========================================================
 
     HAL_Delay(100);
   }
@@ -160,17 +179,17 @@ int main(void)
 }
 
 /**
-  * @brief System Clock Configuration
-  * @retval None
-  */
+ * @brief System Clock Configuration
+ * @retval None
+ */
 void SystemClock_Config(void)
 {
   RCC_OscInitTypeDef RCC_OscInitStruct = {0};
   RCC_ClkInitTypeDef RCC_ClkInitStruct = {0};
 
   /** Initializes the RCC Oscillators according to the specified parameters
-  * in the RCC_OscInitTypeDef structure.
-  */
+   * in the RCC_OscInitTypeDef structure.
+   */
   RCC_OscInitStruct.OscillatorType = RCC_OSCILLATORTYPE_HSE;
   RCC_OscInitStruct.HSEState = RCC_HSE_ON;
   RCC_OscInitStruct.HSEPredivValue = RCC_HSE_PREDIV_DIV1;
@@ -184,9 +203,8 @@ void SystemClock_Config(void)
   }
 
   /** Initializes the CPU, AHB and APB buses clocks
-  */
-  RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK|RCC_CLOCKTYPE_SYSCLK
-                              |RCC_CLOCKTYPE_PCLK1|RCC_CLOCKTYPE_PCLK2;
+   */
+  RCC_ClkInitStruct.ClockType = RCC_CLOCKTYPE_HCLK | RCC_CLOCKTYPE_SYSCLK | RCC_CLOCKTYPE_PCLK1 | RCC_CLOCKTYPE_PCLK2;
   RCC_ClkInitStruct.SYSCLKSource = RCC_SYSCLKSOURCE_PLLCLK;
   RCC_ClkInitStruct.AHBCLKDivider = RCC_SYSCLK_DIV1;
   RCC_ClkInitStruct.APB1CLKDivider = RCC_HCLK_DIV2;
@@ -203,9 +221,9 @@ void SystemClock_Config(void)
 /* USER CODE END 4 */
 
 /**
-  * @brief  This function is executed in case of error occurrence.
-  * @retval None
-  */
+ * @brief  This function is executed in case of error occurrence.
+ * @retval None
+ */
 void Error_Handler(void)
 {
   /* USER CODE BEGIN Error_Handler_Debug */
@@ -218,12 +236,12 @@ void Error_Handler(void)
 }
 #ifdef USE_FULL_ASSERT
 /**
-  * @brief  Reports the name of the source file and the source line number
-  *         where the assert_param error has occurred.
-  * @param  file: pointer to the source file name
-  * @param  line: assert_param error line source number
-  * @retval None
-  */
+ * @brief  Reports the name of the source file and the source line number
+ *         where the assert_param error has occurred.
+ * @param  file: pointer to the source file name
+ * @param  line: assert_param error line source number
+ * @retval None
+ */
 void assert_failed(uint8_t *file, uint32_t line)
 {
   /* USER CODE BEGIN 6 */

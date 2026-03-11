@@ -3,7 +3,7 @@
  * @Date         : 2026-03-09 16:58:09
  * @LastEditors  : yyl
  * @FilePath     : \eided:\desktop\DisinfectionRobot\stm32_DisinfectionRobot\Core\yyl\dc01\dc01.c
- * @LastEditTime : 2026-03-09 17:47:26
+ * @LastEditTime : 2026-03-11 19:05:15
  * @Descripttion :
  * code bless us
  */
@@ -13,12 +13,16 @@
 
 // 外部引用CubeMX生成的句柄
 extern UART_HandleTypeDef huart3;
+extern UART_HandleTypeDef huart1; // 新增：引入串口1句柄
 
-// 变量定义
+// 新增：引入 main.c 中定义的串口1接收相关变量
+extern uint8_t rx1_temp;
+extern uint8_t rx1_buf[16];
+extern uint8_t rx1_cnt;
+extern uint8_t cmd_ready;
 uint8_t Usart3RecBuf[USART3_RXBUFF_SIZE]; // 接收缓冲区
 uint8_t pmBuf[5];						  // 数据处理缓冲区
 uint8_t rx_temp;						  // 用于HAL库接收单个字节的临时变量
-
 unsigned int Rx3Counter = 0; // 接收计数器
 bool rev_start = 0;			 // 接收开始标志
 bool rev_stop = 0;			 // 接收完成标志
@@ -41,33 +45,57 @@ void DC01_Init(void)
  * @param  huart: 串口句柄
  * @note   替代了标准库的 USART3_IRQHandler 中的逻辑
  */
+/**
+ * @brief  HAL库串口接收完成回调函数 (处理 USART1 和 USART3)
+ */
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart)
 {
-	// 判断是否是串口3触发的中断
+	// ================= 处理 USART3 (PM2.5传感器) =================
 	if (huart->Instance == USART3)
 	{
-		// 逻辑与原标准库代码保持一致
 		if ((rx_temp == 0xA5) && (rev_stop == 0))
 		{
 			rev_start = 1;
-			Rx3Counter = 0; // 确保收到帧头时索引归零
+			Rx3Counter = 0;
 		}
 
 		if (rev_start == 1)
 		{
-			Usart3RecBuf[Rx3Counter] = rx_temp; // 存入缓冲区
+			Usart3RecBuf[Rx3Counter] = rx_temp;
 			Rx3Counter++;
 
-			if (Rx3Counter >= 4) // 一帧数据4个字节接收完成
+			if (Rx3Counter >= 4)
 			{
 				rev_start = 0;
-				rev_stop = 1; // 标记接收完成，等待主循环处理
+				rev_stop = 1;
 				Rx3Counter = 0;
 			}
 		}
-
-		// 重新开启中断，接收下一个字节
+		// 重新开启 USART3 中断
 		HAL_UART_Receive_IT(&huart3, &rx_temp, 1);
+	}
+
+	// ================= 处理 USART1 (ESP32网页遥控指令) =================
+	else if (huart->Instance == USART1)
+	{
+		if (rx1_temp == '$') // 收到帧头 '$'
+		{
+			rx1_cnt = 0; // 计数器清零，准备接收指令内容
+		}
+		else if (rx1_temp == '#') // 收到帧尾 '#'
+		{
+			rx1_buf[rx1_cnt] = '\0'; // 加上字符串结束符，方便使用 strcmp 比较
+			cmd_ready = 1;			 // 标记一个完整指令接收完毕
+		}
+		else // 正常接收内容
+		{
+			if (rx1_cnt < 15) // 防止数组越界
+			{
+				rx1_buf[rx1_cnt++] = rx1_temp;
+			}
+		}
+		// 重新开启 USART1 中断
+		HAL_UART_Receive_IT(&huart1, &rx1_temp, 1);
 	}
 }
 
