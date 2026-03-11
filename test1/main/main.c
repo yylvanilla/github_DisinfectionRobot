@@ -3,7 +3,7 @@
  * @Date         : 2026-02-27 13:23:25
  * @LastEditors  : yyl
  * @FilePath     : \test1\main\main.c
- * @LastEditTime : 2026-02-28 12:28:15
+ * @LastEditTime : 2026-03-11 11:16:52
  * @Descripttion :
  * code bless us
  */
@@ -16,6 +16,9 @@
 #include "timer.h"
 #include "myuart.h"
 #include "driver/uart.h"
+#include "camera.h"
+#include "wifista.h"
+#include "nvs_flash.h"
 
 void gpio_toggle(gpio_num_t gpio_num)
 {
@@ -49,9 +52,12 @@ void app_main(void)
     exti_init();
     gptimer_init();
     uart_init();
+    camera_init();
+    nvs_flash_init();
+    wifista_init();
 
-    uint8_t uart_receive[1024] = {0}; // 使用 {0} 初始化数组
-    int uart_len = 0;
+    // uint8_t uart_receive[1024] = {0}; // 使用 {0} 初始化数组
+    // int uart_len = 0;
     // xTaskCreatePinnedToCore(led_task, "LED Task", 2048, NULL, 5, NULL, 0);
     // xTaskCreatePinnedToCore(uart_task, "UART Task", 2048, NULL, 5, NULL, 0);
     while (1)
@@ -64,13 +70,13 @@ void app_main(void)
         //     /* code */
         // }
 
-        uart_len = uart_read_bytes(UART_NUM_1, uart_receive, 1024, 100);
-        if (uart_len > 0)
-        {
-            uart_write_bytes(UART_NUM_1, uart_receive, uart_len);
-            uart_flush(UART_NUM_1);
-            /* code */
-        }
+        // uart_len = uart_read_bytes(UART_NUM_1, uart_receive, 1024, 100);
+        // if (uart_len > 0)
+        // {
+        //     uart_write_bytes(UART_NUM_1, uart_receive, uart_len);
+        //     uart_flush(UART_NUM_1);
+        //     /* code */
+        // }
 
         /* code */
         vTaskDelay(10); // 添加延时，防止看门狗超时

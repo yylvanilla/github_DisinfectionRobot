@@ -1,7 +1,7 @@
 {
     "version":            "1.1",
     "project_name":       "AI_Color_Detectiona",
-    "project_version":    "1",
+    "project_version":    "53d02ed-dirty",
     "project_path":       "D:/desktop/DisinfectionRobot/AI_Color_Detection/AI_Color_Detection/esp32Board_wifi",
     "idf_path":           "D:/ESPIDF/Espressif/frameworks/esp-idf-v5.3",
     "build_dir":          "D:/desktop/DisinfectionRobot/AI_Color_Detection/AI_Color_Detection/esp32Board_wifi/build",

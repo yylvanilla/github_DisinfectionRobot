@@ -2,22 +2,24 @@
  * @Author       : yyl
  * @Date         : 2026-02-28 22:59:04
  * @LastEditors  : yyl
- * @FilePath     : \test1\components\cemera\cemera.c
- * @LastEditTime : 2026-03-03 00:25:45
+ * @FilePath     : \test1\components\camera\camera.c
+ * @LastEditTime : 2026-03-11 11:08:07
  * @Descripttion :
  * code bless us
  */
 #include <stdio.h>
-#include "cemera.h"
+#include "camera.h"
 #include "driver/gpio.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "driver/gpio.h"
 #include "esp_camera.h"
 
+// static const char *TAG = "CAMERA";
+
 // WROVER-KIT PIN Map
-#define CAM_PIN_PWDN GPIO_NUM_48  // power down is not used
-#define CAM_PIN_RESET GPIO_NUM_47 // software reset will be performed
+#define CAM_PIN_PWDN 48  // power down is not used
+#define CAM_PIN_RESET 47 // software reset will be performed
 #define CAM_PIN_XCLK GPIO_NUM_15
 #define CAM_PIN_SIOD GPIO_NUM_4
 #define CAM_PIN_SIOC GPIO_NUM_5
@@ -60,10 +62,10 @@ static camera_config_t camera_config = {
     .pixel_format = PIXFORMAT_RGB565, // YUV422,GRAYSCALE,RGB565,JPEG
     .frame_size = FRAMESIZE_QVGA,     // QQVGA-UXGA, For ESP32, do not use sizes above QVGA when not JPEG. The performance of the ESP32-S series has improved a lot, but JPEG mode always gives better frame rates.
 
-    .jpeg_quality = 12,                 // 0-63, for OV series camera sensors, lower number means higher quality
-    .fb_count = 2,                      // When jpeg mode is used, if fb_count more than one, the driver will work in continuous mode.
-    .grab_mode = CAMERA_GRAB_WHEN_EMPTY // CAMERA_GRAB_LATEST. Sets when buffers should be filled
-};
+    .jpeg_quality = 12,                  // 0-63, for OV series camera sensors, lower number means higher quality
+    .fb_count = 2,                       // When jpeg mode is used, if fb_count more than one, the driver will work in continuous mode.
+    .grab_mode = CAMERA_GRAB_WHEN_EMPTY, // CAMERA_GRAB_LATEST. Sets when buffers should be filled
+    .fb_location = CAMERA_FB_IN_PSRAM};  // CAMERA_FB_IN_PSRAM. Where the frame buffer should be located (PSRAM or DRAM)};
 
 // esp_err_t camera_init()
 // {
@@ -87,25 +89,24 @@ static camera_config_t camera_config = {
 void camera_init(void)
 {
     // power up the camera if PWDN pin is defined
-    gpio_set_level(CAM_PIN_PWDN, 0); // 取消低功耗模式，保持摄像头供电
-
+    gpio_set_level(CAM_PIN_PWDN, 0);  // 取消低功耗模式，保持摄像头供电
+    gpio_set_level(CAM_PIN_RESET, 0); // 复位摄像头
+    vTaskDelay(20);
+    gpio_set_level(CAM_PIN_RESET, 1);
+    vTaskDelay(20);
     // initialize the camera
     esp_camera_init(&camera_config);
 }
-
-esp_err_t camera_capture()
+camera_fb_t *fb; // 因为要在主函数中使用，所以定义为全局变量
+void camera_capture(void)
 {
     // acquire a frame
-    camera_fb_t *fb = esp_camera_fb_get();
-    if (!fb)
-    {
-        ESP_LOGE(TAG, "Camera Capture Failed");
-        return ESP_FAIL;
-    }
+    fb = esp_camera_fb_get(); // 采集图像数据存放到结构体指针里
+
     // replace this with your own function
-    process_image(fb->width, fb->height, fb->format, fb->buf, fb->len);
+    // process_image(fb->width, fb->height, fb->format, fb->buf, fb->len); // 将采集到的图像发送出去，这行代码以供修改
 
     // return the frame buffer back to the driver for reuse
-    esp_camera_fb_return(fb);
-    return ESP_OK;
+    esp_camera_fb_return(fb); // 归还帧缓冲区给驱动程序
+    fb = NULL;                // 避免悬空指针
 }

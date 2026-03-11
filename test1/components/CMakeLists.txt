@@ -3,19 +3,22 @@ set(src_dirs
         exti
         timer
         myuart
-        cemera)
+        camera
+        wifista)
 
 set(include_dirs
         led
         exti
         timer
         myuart
-        cemera)
+        camera
+        wifista)
 
 set(requires
         esp_timer 
         driver
-        esp32-cemera)
+        esp32-camera
+        esp_wifi)
 
 idf_component_register(SRC_DIRS ${src_dirs} INCLUDE_DIRS ${include_dirs} REQUIRES ${requires})
 
