@@ -1,7 +1,0 @@
-CMake Warning at D:/ESPIDF/Espressif/frameworks/esp-idf-v5.3/tools/cmake/component.cmake:294 (message):
-  No source files found for SRC_DIRS entry 'web'.
-Call Stack (most recent call first):
-  D:/ESPIDF/Espressif/frameworks/esp-idf-v5.3/tools/cmake/component.cmake:444 (__component_add_sources)
-  D:/desktop/DisinfectionRobot/AI_Color_Detection/AI_Color_Detection/components/modules/CMakeLists.txt:32 (idf_component_register)
-
-
